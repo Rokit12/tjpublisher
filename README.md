@@ -89,6 +89,10 @@ Your part:
 
 If staff lose their phone, they can use a recovery code, or another admin can reset it under Permissions. If the only admin is locked out: `python manage.py reset_two_step their@email`.
 
+## Landing page photos
+
+The photos behind the headline come from Unsplash and are listed in `store/photos.py`, with their photographers. If they can't load, the page shows book covers instead.
+
 ## Email
 
 Set `EMAIL_HOST` and the other email settings in `.env`. Until then, emails are saved and shown under Admin > Emails, but not sent.

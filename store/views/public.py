@@ -9,6 +9,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from store.mail import email
 from store.models import Book, Category, Checkout, User
+from store.photos import slides
 from store.shop import browse
 from store.utils import client_ip, limited, problem, text
 
@@ -49,7 +50,7 @@ def landing(request):
     authors = list(User.objects.filter(role=User.AUTHOR, is_active=True, books__status="approved").exclude(bio="").distinct().order_by("id"))
     star = authors[int(timezone.now().timestamp() // 604800) % len(authors)] if authors else None
     return render(request, "landing.html", {
-        "title": "Find your next book", "books": books, "shelves": shelves, "wall": wall_of(books), "star": star,
+        "title": "Find your next book", "books": books, "shelves": shelves, "wall": wall_of(books), "slides": slides(), "star": star,
         "star_books": [b for b in books if star and b.author_id == star.pk][:3], "cats": list(shown_categories()),
         "names": dict.fromkeys(n for b in books for n in (b.title, b.author.name)),
         "example": {"author": 500 * (100 - settings.PUBLISHER_PERCENT) * 100, "publisher": 500 * settings.PUBLISHER_PERCENT * 100},

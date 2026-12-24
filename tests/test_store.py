@@ -454,6 +454,8 @@ class PagesAndEmail(StoreCase):
             self.assertEqual(self.guest.get(f"/{page}").status_code, 200, page)
         self.assertContains(self.guest.get("/terms"), "Draft")
         self.assertEqual(self.guest.get("/nothing").status_code, 404)
+        self.assertContains(self.guest.get("/"), "data-slide", 4)
+        self.assertIn("img-src 'self' https://images.unsplash.com;", self.guest.get("/").headers["Content-Security-Policy"])
         self.assertIn("frame-ancestors 'none'", self.guest.get("/").headers["Content-Security-Policy"])
 
     @override_settings(EMAIL_HOST="smtp.example.com", DEFAULT_FROM_EMAIL="store@example.com")

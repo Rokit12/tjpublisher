@@ -6,7 +6,7 @@ from django.http import HttpResponse
 from .utils import UserError, go, next_of
 
 # Chrome applies form-action to the redirect after checkout, so Paystack is listed.
-POLICY = ("default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
+POLICY = ("default-src 'self'; img-src 'self' https://images.unsplash.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
           "form-action 'self' https://checkout.paystack.com")
 MAX_BODY, MAX_UPLOAD_BODY = 1024 * 1024, 125 * 1024 * 1024
 
