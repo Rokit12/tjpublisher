@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block content %}
+<h1>Authors</h1><ul class="feed people">{% for a in authors %}<li><h2><a href="/authors/{{ a.pk }}">{{ a.name }}</a></h2>{% if a.bio %}<p>{{ a.bio }}</p>{% endif %}<small>{{ a.n }} book{{ a.n|pluralize }}</small></li>{% empty %}<li>Authors appear here when their first book goes on sale.</li>{% endfor %}</ul>
+{% endblock %}

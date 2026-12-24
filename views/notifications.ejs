@@ -1,1 +1,0 @@
-<%- include('partials/top') %><h1>Notifications</h1><% if (!items.length) { %><p>Alerts about orders, books and withdrawals appear here.</p><% } %><ul class="feed"><% items.forEach(n => { %><li class="<%= n.read ? '' : 'new' %>"><a href="<%= n.link %>"><%= n.body %></a><small><%= day(n.created_at) %></small></li><% }) %></ul><%- include('partials/end') %>

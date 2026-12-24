@@ -1,0 +1,6 @@
+{% extends "staff/base.html" %}{% block panel %}
+{% if todo %}<div class="todo">{% for name, n, url in todo %}<a href="{{ url }}" class="{% if n %}due{% endif %}"><b>{{ n }}</b>{{ name }}</a>{% endfor %}</div>{% endif %}
+{% if f %}<h2>Money</h2><dl class="stats"><div><dt>Received from buyers</dt><dd>{{ f.received|kes }}</dd></div><div><dt>Kept by the publisher</dt><dd>{{ f.kept|kes }}</dd></div><div><dt>Owed to authors</dt><dd>{{ f.owed|kes }}</dd></div></dl>{% endif %}
+{% if people %}<p><a href="/admin/people?role=author">{{ people.authors }} author{{ people.authors|pluralize }}</a> and <a href="/admin/people?role=buyer">{{ people.buyers }} paying buyer{{ people.buyers|pluralize }}</a></p>{% endif %}
+{% if recent is not None %}<div class="head sub"><h2>Latest activity</h2><a href="/admin/activity">See all</a></div>{% include "staff/log.html" with items=recent %}{% endif %}
+{% endblock %}

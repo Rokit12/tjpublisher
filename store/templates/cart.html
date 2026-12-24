@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}
+<h1>Your cart</h1>{% if not cart.lines %}<p>Your cart is empty.</p><p><a class="button" href="/books">Browse books</a></p>{% else %}
+<div class="basket"><section>{% for l in cart.lines %}<div class="line"><a href="/books/{{ l.book.pk }}">{% cover l.book %}</a><div><strong><a href="/books/{{ l.book.pk }}">{{ l.book.title }}</a></strong><span class="muted">{{ l.book.author.name }}</span><span>{{ l.format|kind }}, {{ l.unit|kes }}</span>
+<form class="inline" method="post" action="/cart/update">{% csrf_token %}<input type="hidden" name="book" value="{{ l.book.pk }}"><input type="hidden" name="format" value="{{ l.format }}">{% if l.format == "hard" %}<input type="number" name="qty" min="1" max="20" value="{{ l.qty }}" inputmode="numeric" aria-label="Copies of {{ l.book.title }}"><button class="quiet">Update</button>{% endif %}<button class="link" name="remove" value="1" aria-label="Remove {{ l.book.title }}">Remove</button></form></div><b>{{ l.price|kes }}</b></div>{% endfor %}<p><a href="/books">Continue shopping</a></p></section>
+<div>{% include "partials/summary.html" %}<a class="button wide" href="/checkout">Proceed to checkout</a></div></div>{% endif %}
+{% endblock %}

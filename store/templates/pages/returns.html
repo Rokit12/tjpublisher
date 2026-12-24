@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}<article class="doc"><h1>{{ title }}</h1>
+{% if draft %}<p class="notice draft">Draft, not yet in force. {{ store_name }} needs to fill in the highlighted blanks and have this reviewed.</p>{% endif %}
+<h2>Soft copies</h2>
+<p>A file cannot be handed back once it is downloaded, so we do not usually refund a change of mind after download. We will fix the problem or refund you if:</p>
+<ul><li>the file will not open or has pages missing</li><li>you received the wrong book</li><li>you were charged twice, or charged without getting your book</li></ul>
+<h2>Printed copies</h2>
+<p>Contact us within 7 days of delivery if your book is damaged, misprinted or not what you ordered. We will replace it or refund you, including the delivery fee, and pay for the return.</p>
+<h2>How to ask</h2>
+<p>Send us your order reference and a short description. Add a photo if a printed copy is damaged.</p>
+<ul><li>Phone or WhatsApp: {% missing company.phone "phone number to add" %}</li><li>Email: {% missing company.email "email address to add" %}</li><li>Address: {% missing company.address "physical address to add" %}</li></ul>
+<h2>How refunds are paid</h2>
+<p>We refund the payment method you used within <mark>[number of days to confirm]</mark> of agreeing the refund. You get an email when it is recorded.</p>
+<p>This policy adds to your legal rights, including any right to cancel under the Consumer Protection Act. It does not replace them.</p>
+</article>{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block content %}<article class="doc"><h1>{{ title }}</h1>
+{% if draft %}<p class="notice draft">Draft, not yet in force. {{ store_name }} needs to fill in the highlighted blanks and have this reviewed.</p>{% endif %}
+<p>{{ store_name }} publishes and sells books by independent authors. We review each book, sell it as a soft copy, a printed copy or both, and deliver the printed ones.</p>
+<p>Authors set their own prices and keep {{ author_percent }}% of the book price.</p>
+<p>Company registration number: {% missing company.reg "registration number to add" %}</p>
+<p><a class="button" href="/books">Browse books</a></p>
+</article>{% endblock %}

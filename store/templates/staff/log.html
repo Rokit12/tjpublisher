@@ -1,0 +1,1 @@
+<div class="scroll"><table><tr><th>When</th><th>Who</th><th>What</th></tr>{% for a in items %}<tr><td class="nowrap">{{ a.created_at|moment }}</td><td>{% if a.actor_id and "people" in allowed %}<a href="/admin/people/{{ a.actor_id }}">{{ a.actor_name }}</a>{% else %}{{ a.actor_name }}{% endif %}</td><td>{{ a.body }}</td></tr>{% endfor %}</table></div>

@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block content %}
+<h1>My books</h1>{% if orders %}<div class="scroll"><table><tr><th>Book</th><th>Format</th><th>Date</th><th></th></tr>{% for o in orders %}<tr><td>{{ o.book.title }}</td><td>{{ o.format|kind }}</td><td>{{ o.paid_at|day }}</td><td><a href="/order/{{ o.checkout.token }}">{% if o.status == "refunded" %}Refunded{% else %}Open{% endif %}</a></td></tr>{% endfor %}</table></div>{% else %}<p>Books you buy while logged in appear here. <a href="/books">Browse the store</a></p>{% endif %}
+{% endblock %}

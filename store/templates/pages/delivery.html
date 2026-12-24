@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block content %}<article class="doc"><h1>{{ title }}</h1>
+{% if draft %}<p class="notice draft">Draft, not yet in force. {{ store_name }} needs to fill in the highlighted blanks and have this reviewed.</p>{% endif %}
+<h2>Soft copies</h2>
+<p>Your download link appears as soon as your payment is confirmed, and we email it to you. Lost it? <a href="/find-order">Get your order links again</a>.</p>
+<h2>Printed copies</h2>
+<ul><li>Delivery costs {{ delivery_fee|kes }} for each order.</li><li>Where we deliver: <mark>[areas to confirm]</mark></li><li>How long it takes: <mark>[delivery times to confirm]</mark></li><li>We email you when the book is sent and when it is delivered.</li></ul>
+<h2>If something goes wrong</h2>
+<p>Check your address and phone number before you pay. If you spot a mistake, contact us before the book is sent. If your book does not arrive, contact us and we will trace it, send another copy or refund you.</p>
+<ul><li>Phone or WhatsApp: {% missing company.phone "phone number to add" %}</li><li>Email: {% missing company.email "email address to add" %}</li><li>Address: {% missing company.address "physical address to add" %}</li></ul>
+</article>{% endblock %}

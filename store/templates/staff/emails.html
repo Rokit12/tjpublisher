@@ -1,0 +1,3 @@
+{% extends "staff/base.html" %}{% block panel %}
+{% if not email_connected %}<p class="notice">Email isn't connected yet, so these were saved but not sent.</p>{% endif %}<ul class="feed">{% for m in emails %}<li><strong>{{ m.subject }}</strong> <span class="tag {{ m.status }}">{{ m.status }}</span><p>{{ m.body }}</p>{% if test_links and m.link %}<p><a href="{{ m.link }}">{{ m.action }}</a> (shown in test mode only)</p>{% endif %}<small>To {{ m.recipient }}, {{ m.created_at|day }}</small></li>{% empty %}<li>No emails yet.</li>{% endfor %}</ul>
+{% endblock %}

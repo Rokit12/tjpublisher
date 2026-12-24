@@ -1,0 +1,22 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title }} | {{ store_name }}</title><link rel="icon" href="{% static 'icon.svg' %}"><link rel="stylesheet" href="{% static 'style.css' %}"><script src="{% static 'site.js' %}" defer></script></head>
+<body class="{% block body_class %}{% endblock %}">
+{% if simulated %}<p class="test-bar">Test mode: no real money moves</p>{% endif %}
+{% if site.notice and tab is None %}<p class="test-bar announce">{{ site.notice }}</p>{% endif %}
+<header><a class="brand" href="/">{{ store_name }}</a><nav>{% include "partials/account.html" %}</nav>
+<a class="cart-link" href="/cart" aria-label="Cart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.3a1 1 0 0 0 1-.8L20.5 7H6"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><b class="count" data-cart-count {% if not cart_count %}hidden{% endif %}>{{ cart_count }}</b></a>
+<button type="button" class="quiet menu-btn" data-menu aria-expanded="false">Menu{% if unread %} <b class="count">{{ unread }}</b>{% endif %}</button></header>
+<nav class="menu {% if tab is not None %}bare{% endif %}" aria-label="Shop"><a href="/books">All books</a><a href="/books?sort=top">Top sellers</a><a href="/books?price=0-500">Under KES 500</a><a href="/authors">Authors</a><a href="/sell">Sell your book</a><a href="/about">About</a><a href="/contact">Help</a><div class="acct">{% include "partials/account.html" %}</div></nav>
+<main>
+{% for message in messages %}<p class="notice {% if message.level_tag == 'error' %}bad{% endif %}" role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ message }}</p>{% endfor %}
+{% if error %}<p class="notice bad" role="alert">{{ error }}</p>{% endif %}
+{% block content %}{% endblock %}
+</main>
+<footer><div class="foot"><div><strong class="brand">{{ store_name }}</strong><p>Books by independent authors, as downloads or printed copies.</p>{% if company.phone %}<p>{{ company.phone }}</p>{% endif %}{% if company.email %}<p><a href="mailto:{{ company.email }}">{{ company.email }}</a></p>{% endif %}{% if company.address %}<p>{{ company.address }}</p>{% endif %}</div>
+<nav aria-label="Shop links"><b>Shop</b><a href="/books">All books</a><a href="/books?sort=top">Top sellers</a><a href="/authors">Authors</a></nav>
+<nav aria-label="Help links"><b>Help</b><a href="/contact">Contact us</a><a href="/find-order">Find my order</a><a href="/delivery">Delivery</a><a href="/returns">Returns and refunds</a></nav>
+<nav aria-label="Author links"><b>Authors</b><a href="/sell">Sell your book</a><a href="/author-terms">Author terms</a><a href="/login">Log in</a></nav>
+<nav aria-label="Company links"><b>Company</b><a href="/about">About us</a><a href="/terms">Terms and conditions</a><a href="/privacy">Privacy policy</a></nav></div>
+<p class="fine">© {% now "Y" %} {{ store_name }}. Pay with M-Pesa or card.</p></footer>
+{% block scripts %}{% endblock %}</body></html>

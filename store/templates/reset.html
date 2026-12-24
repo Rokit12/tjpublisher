@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block content %}
+<div class="narrow"><h1>Set your password</h1><form class="card" method="post">{% csrf_token %}<label>New password{% include "partials/password.html" with new=1 %}<small>At least 10 characters</small></label><button>Save password</button></form></div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}
+{% include "partials/steps.html" with at=1 %}<h1>Log in, sign up or continue as a guest</h1><div class="basket"><section class="ways">
+<form class="card" method="post" action="/login">{% csrf_token %}<input type="hidden" name="next" value="/checkout"><h2>Log in</h2><label>Email{% include "partials/email.html" %}</label><label>Password{% include "partials/password.html" %}</label><button>Log in and continue</button><p><a href="/forgot">Forgot your password?</a></p></form>
+<div class="card"><h2>New here?</h2><p>With an account, your books stay under "My books" and checkout is quicker next time.</p><p><a class="button" href="/register?next=/checkout">Sign up and continue</a></p></div>
+<div class="card"><h2>In a hurry?</h2><p>You only need an email address for your receipt and downloads.</p><p><a class="button quiet" href="/checkout?guest=1">Continue as a guest</a></p></div></section>{% include "partials/summary.html" %}</div>
+{% endblock %}

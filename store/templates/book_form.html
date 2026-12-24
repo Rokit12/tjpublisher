@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block content %}
+<div class="narrow"><h1>Add a book</h1><form class="card" method="post" action="/author/books" enctype="multipart/form-data">{% csrf_token %}
+<label>Title<input name="title" required maxlength="150" value="{{ form.title|default:'' }}"></label><label>Category<select name="category" required><option value="">Choose one</option>{% for c in cats %}<option {% if c == form.category %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+<label>Description<textarea name="description" required rows="5" maxlength="3000">{{ form.description|default:'' }}</textarea></label>
+<label>Soft copy price (KES)<input type="number" name="soft_price" min="10" step="1" value="{{ form.soft_price|default:'' }}"><small>Leave empty if there is no soft copy</small></label>
+<label>Book file<input type="file" name="file" accept=".pdf,.epub"><small>PDF or EPUB, up to 60 MB</small></label>
+<label>Hard copy price (KES)<input type="number" name="hard_price" min="10" step="1" value="{{ form.hard_price|default:'' }}"><small>Leave empty if you don't want hard copies sold. The publisher handles delivery.</small></label>
+<label>Cover image<input type="file" name="cover" accept=".png,.jpg,.jpeg"><small>PNG or JPG, optional</small></label><button>Submit for approval</button></form></div>
+{% endblock %}

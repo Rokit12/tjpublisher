@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block content %}
+<h1>{{ person.name }}</h1>{% if person.bio %}<p class="prose bio">{{ person.bio }}</p>{% endif %}<h2>Books</h2><div class="shelf">{% for book in books %}{% include "partials/card.html" %}{% endfor %}</div>
+{% endblock %}

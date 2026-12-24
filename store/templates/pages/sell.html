@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block content %}<article class="doc"><h1>{{ title }}</h1>
+{% if draft %}<p class="notice draft">Draft, not yet in force. {{ store_name }} needs to fill in the highlighted blanks and have this reviewed.</p>{% endif %}
+<p>Keep {{ author_percent }}% of the book price on every copy sold.</p>
+<ol><li><b>Create an author account.</b> It is free.</li><li><b>Add your book.</b> Upload a PDF or EPUB, write a description and set your price. Choose soft copies, printed copies or both.</li><li><b>We review it.</b> You are told when it goes on sale.</li><li><b>Watch your sales.</b> You get an alert and an email for each one.</li><li><b>Withdraw to M-Pesa.</b> Your share is available {{ hold_days }} days after a sale. The minimum withdrawal is {{ min_withdrawal|kes }}.</li></ol>
+<p><a class="button" href="/register?role=author">Create an author account</a></p>
+<p>Read the <a href="/author-terms">author terms</a> first.</p>
+</article>{% endblock %}

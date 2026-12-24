@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block content %}<article class="doc"><h1>{{ title }}</h1>
+{% if draft %}<p class="notice draft">Draft, not yet in force. {{ store_name }} needs to fill in the highlighted blanks and have this reviewed.</p>{% endif %}
+<p>Have your order reference ready if you are writing about an order. It is in your email.</p>
+<ul><li>Phone or WhatsApp: {% missing company.phone "phone number to add" %}</li><li>Email: {% missing company.email "email address to add" %}</li><li>Address: {% missing company.address "physical address to add" %}</li></ul>
+<h2>Quick answers</h2>
+<ul><li><a href="/find-order">Find my order or download link</a></li><li><a href="/delivery">Delivery costs and updates</a></li><li><a href="/returns">Returns and refunds</a></li><li><a href="/forgot">Reset my password</a></li><li><a href="/sell">Sell my book</a></li></ul>
+</article>{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "staff/base.html" %}{% block panel %}
+<p>Full admins can do everything, including changing permissions. Staff only see the sections you tick.</p>
+{% for u in staff %}<form class="card access" method="post" action="/admin/permissions/{{ u.pk }}">{% csrf_token %}<h2>{{ u.name }}</h2><p class="muted">{{ u.email }}{% if not u.is_active %}, suspended{% endif %}</p>
+{% if u.pk == user.pk %}<p>This is you. You have full access, and only another admin can change it.</p>{% else %}<div class="ticks"><label><input type="checkbox" name="is_admin" {% if u.is_admin %}checked{% endif %}>Full admin</label>{% for key, name, on in u.ticks %}<label><input type="checkbox" name="{{ key }}" {% if on %}checked{% endif %}>{{ name }}</label>{% endfor %}</div><button>Save access</button>{% endif %}</form>{% endfor %}
+<form class="card access" method="post">{% csrf_token %}<h2>Add a staff member</h2><label>Name<input name="name" required maxlength="80"></label><label>Email<input type="email" name="email" required></label><div class="ticks">{% for key, name in all_permissions %}<label><input type="checkbox" name="{{ key }}">{{ name }}</label>{% endfor %}</div><button>Add staff member</button><p class="muted">They get an email with a link to set their own password.</p></form>
+{% endblock %}

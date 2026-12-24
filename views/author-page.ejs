@@ -1,1 +1,0 @@
-<%- include('partials/top') %><h1><%= person.name %></h1><% if (person.bio) { %><p class="prose bio"><%= person.bio %></p><% } %><h2>Books</h2><div class="shelf"><% books.forEach(book => { %><%- include('partials/card', { book }) %><% }) %></div><%- include('partials/end') %>

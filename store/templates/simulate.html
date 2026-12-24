@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block content %}
+{% include "partials/steps.html" with at=3 %}<div class="narrow"><h1>Test payment</h1><p>This page stands in for Paystack until you add a key.</p><form class="card" method="post">{% csrf_token %}<p>{% for i in items %}{{ i.book.title }}{% if i.qty > 1 %} x{{ i.qty }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p><p class="big">{{ order.total|kes }}</p>
+<label>Pay with<select name="channel"><option value="mpesa">M-Pesa</option><option value="card">Card</option></select></label><button>Pretend to pay</button> <a href="/cart">Cancel</a></form></div>
+{% endblock %}

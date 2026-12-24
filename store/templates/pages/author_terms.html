@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block content %}<article class="doc"><h1>{{ title }}</h1>
+{% if draft %}<p class="notice draft">Draft, not yet in force. {{ store_name }} needs to fill in the highlighted blanks and have this reviewed.</p>{% endif %}
+<p>These terms are between {{ store_name }} and authors who sell through the store. The general <a href="/terms">terms and conditions</a> also apply.</p>
+<h2>Your rights in your book</h2>
+<p>You keep your copyright. You give us permission to store, display, sell and deliver your book in the formats you choose. This is not exclusive: you may sell it elsewhere too.</p>
+<h2>What you promise</h2>
+<ul><li>You wrote the book, or have written permission to sell it.</li><li>It does not copy others, defame anyone or break the law.</li><li>Your account and M-Pesa details are correct.</li></ul>
+<h2>Review</h2>
+<p>We review each book before it goes on sale. We may decline a book, or take one off sale if there is a legal or quality problem, and we will tell you.</p>
+<h2>What you earn</h2>
+<ul><li>You set the price and earn {{ author_percent }}% of the book price. We keep {{ publisher_percent }}%.</li><li>{% if fee_shared %}The payment processing fee is taken off before the split.{% else %}We pay the payment processing fee from our share.{% endif %}</li><li>Delivery fees are not part of the split.</li><li>Who pays for printing copies: <mark>[to agree]</mark></li></ul>
+<h2>Getting paid</h2>
+<ul><li>Your share becomes available {{ hold_days }} days after each sale.</li><li>The minimum withdrawal is {{ min_withdrawal|kes }}, paid to the M-Pesa number on your account.</li><li>We review each request before paying it, and give a reason if we decline.</li><li>If a sale is refunded, your share of it is taken off your balance.</li><li>You are responsible for your own taxes. We may deduct tax where the law requires it.</li></ul>
+<h2>Leaving</h2>
+<p>Ask us to take a book off sale at any time. Buyers who already paid keep their download. We pay out what you have earned, less any refunds, within <mark>[number of days to confirm]</mark> of closing your account.</p>
+</article>{% endblock %}

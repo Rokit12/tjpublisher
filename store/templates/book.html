@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block content %}
+<div class="detail"><div>{% cover book %}</div><div><h1>{{ book.title }}</h1><p class="muted">By <a href="/authors/{{ book.author_id }}">{{ book.author.name }}</a>, {{ book.category.name }}</p><p class="prose">{{ book.description }}</p>
+<form class="card" method="post" action="/cart" data-cart>{% csrf_token %}<input type="hidden" name="book" value="{{ book.pk }}"><fieldset><legend>Format</legend>
+{% if book.soft_price %}<label class="option"><input type="radio" name="format" value="soft" checked><span>Soft copy<small>Download to your phone after payment</small></span><b>{{ book.soft_price|kes }}</b></label>{% endif %}
+{% if book.hard_price %}<label class="option"><input type="radio" name="format" value="hard" {% if not book.soft_price %}checked{% endif %}><span>Printed copy<small>{{ delivery_fee|kes }} delivery for the whole order</small></span><b>{{ book.hard_price|kes }}</b></label>{% endif %}</fieldset>
+{% if book.hard_price %}<label class="ship">How many printed copies<input type="number" name="qty" min="1" max="20" value="1" inputmode="numeric"></label>{% endif %}
+<div class="acts"><button>Add to cart</button><button class="quiet" name="buy" value="1">Buy now</button></div><p class="muted">Pay with M-Pesa or card.</p></form></div></div>
+{% endblock %}

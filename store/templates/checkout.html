@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}
+{% include "partials/steps.html" with at=2 %}<h1>Your details</h1><div class="basket"><form class="card" method="post" action="/checkout">{% csrf_token %}<input type="hidden" name="total" value="{{ cart.total }}">
+<label>Your name<input name="name" required maxlength="80" autocomplete="name" value="{{ form.name }}"></label><label>Email{% include "partials/email.html" with value=form.email %}<small>Your receipt{% if cart.soft %} and download link go{% else %} goes{% endif %} here</small></label>
+{% if cart.hard %}<label>Phone for delivery<input type="tel" name="phone" required autocomplete="tel" placeholder="0712 345 678" value="{{ form.phone }}"></label><label>Delivery address<textarea name="address" rows="3" required maxlength="300" autocomplete="street-address">{{ form.address }}</textarea></label>{% endif %}
+<button class="wide">Pay {{ cart.total|kes }}</button><p class="muted">Pay with M-Pesa or card. By paying, you accept the <a href="/terms">terms</a> and <a href="/returns">refund policy</a>.</p><p><a href="/cart">Back to cart</a></p></form>{% include "partials/summary.html" %}</div>
+{% endblock %}

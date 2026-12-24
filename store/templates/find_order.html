@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block content %}
+<div class="narrow"><h1>Find my order</h1>{% if sent %}<p>If that email has paid orders, links to the latest ones are on their way.</p>{% else %}<p>Enter the email you used at checkout. We'll send your order and download links to it again.</p><form class="card" method="post">{% csrf_token %}<label>Email{% include "partials/email.html" %}</label><button>Email my links</button></form>{% endif %}</div>
+{% endblock %}

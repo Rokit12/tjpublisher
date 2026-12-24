@@ -1,0 +1,4 @@
+{% extends "staff/base.html" %}{% block panel %}
+<form class="search"><input name="q" value="{{ q }}" placeholder="Person, book or order" aria-label="Search activity"><select name="kind" aria-label="Type"><option value="">All activity</option>{% for k in kinds %}<option {% if k == kind %}selected{% endif %}>{{ k }}</option>{% endfor %}</select><button>Search</button></form>
+{% if items %}{% include "staff/log.html" %}{% if older %}<p><a class="button quiet" href="?q={{ q|urlencode }}&amp;kind={{ kind|default:''|urlencode }}&amp;before={{ older }}">Older activity</a></p>{% endif %}{% else %}<p>Nothing matches.</p>{% endif %}<p class="muted">Times are in Kenya. Entries can't be edited or deleted here.</p>
+{% endblock %}

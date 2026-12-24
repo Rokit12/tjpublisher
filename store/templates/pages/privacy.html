@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block content %}<article class="doc"><h1>{{ title }}</h1>
+{% if draft %}<p class="notice draft">Draft, not yet in force. {{ store_name }} needs to fill in the highlighted blanks and have this reviewed.</p>{% endif %}
+<p>This explains what {{ store_name }} does with your personal data, as the Data Protection Act, 2019 requires.</p>
+<h2>What we collect</h2>
+<ul><li><b>Buyers:</b> name, email and orders. For printed copies, also your phone number and delivery address.</li><li><b>Account holders:</b> your password, stored in a scrambled form that we cannot read.</li><li><b>Authors:</b> your profile, books, sales, withdrawals and M-Pesa number.</li><li><b>Everyone:</b> a record of important actions, such as logins, orders and downloads, to prevent fraud and settle disputes.</li></ul>
+<h2>Why we use it</h2>
+<ul><li>To take payment, supply your books and email you about your orders</li><li>To pay authors</li><li>To keep the store secure and meet legal and tax duties</li></ul>
+<p>We do not sell your data. We do not send marketing emails from this store.</p>
+<h2>Who receives it</h2>
+<ul><li>Paystack, to process payments and withdrawals</li><li>Our email provider: <mark>[provider to add]</mark></li><li>Our hosting provider: <mark>[provider and country to add]</mark></li><li>The courier delivering your order: <mark>[courier to add]</mark></li><li>Authorities, when the law requires it</li></ul>
+<p>Authors see that a copy was sold. They do not see your name, contact details or address.</p>
+<h2>Cookies</h2>
+<p>We use one cookie. It keeps you logged in and protects forms. We do not use advertising or tracking cookies.</p>
+<h2>How long we keep it</h2>
+<p>We keep order and payment records for <mark>[period to confirm with your accountant]</mark>. We delete other account data when you ask us to, unless the law says we must keep it.</p>
+<h2>Your rights</h2>
+<p>You can ask to see your data, correct it, delete it, or object to how we use it. Contact us using the details below. You can also complain to the Office of the Data Protection Commissioner at odpc.go.ke.</p>
+<ul><li>Phone or WhatsApp: {% missing company.phone "phone number to add" %}</li><li>Email: {% missing company.email "email address to add" %}</li><li>Address: {% missing company.address "physical address to add" %}</li></ul>
+</article>{% endblock %}

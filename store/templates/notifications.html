@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block content %}
+<h1>Notifications</h1>{% if not items %}<p>Alerts about orders, books and withdrawals appear here.</p>{% endif %}<ul class="feed">{% for n in items %}<li class="{% if not n.read %}new{% endif %}"><a href="{{ n.link }}">{{ n.body }}</a><small>{{ n.created_at|day }}</small></li>{% endfor %}</ul>
+{% endblock %}
