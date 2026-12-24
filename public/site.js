@@ -4,7 +4,7 @@
   const label = () => document.querySelectorAll('.scroll td:not([data-l])').forEach((td) => {
     const th = td.closest('table').rows[0].cells[td.cellIndex]; td.dataset.l = th && th.tagName === 'TH' ? th.textContent : '';
   });
-  const start = () => { label(); new MutationObserver(label).observe(document.body, { childList: true, subtree: true }); };
+  const start = () => { label(); const tab = document.querySelector('.side [aria-current]'); if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - tab.parentElement.offsetLeft - 60; new MutationObserver(label).observe(document.body, { childList: true, subtree: true }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   document.addEventListener('click', (e) => {
     const menu = e.target.closest('[data-menu]'); const eye = e.target.closest('[data-eye]');
