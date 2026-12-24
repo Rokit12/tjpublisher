@@ -1,0 +1,4 @@
+<%- include('top') %><% if (todo.length) { %><div class="todo"><% todo.forEach(([name, n, href]) => { %><a href="<%= href %>" class="<%= n ? 'due' : '' %>"><b><%= n %></b><%= name %></a><% }) %></div><% } %>
+<% if (f) { %><h2>Money</h2><dl class="stats"><div><dt>Received from buyers</dt><dd><%= kes(f.received) %></dd></div><div><dt>Kept by the publisher</dt><dd><%= kes(f.kept) %></dd></div><div><dt>Owed to authors</dt><dd><%= kes(f.owed) %></dd></div></dl><% } %>
+<% if (people) { %><p><a href="/admin/people?role=author"><%= people.authors %> authors</a> and <a href="/admin/people?role=buyer"><%= people.buyers %> paying buyers</a></p><% } %>
+<% if (recent) { %><div class="head sub"><h2>Latest activity</h2><a href="/admin/activity">See all</a></div><%- include('log', { items: recent }) %><% } %><%- include('end') %>

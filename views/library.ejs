@@ -1,0 +1,2 @@
+<%- include('partials/top') %><h1>My books</h1><% if (!orders.length) { %><p>Books you buy while logged in appear here. <a href="/books">Browse the store</a></p><% } else { %>
+<div class="scroll"><table><tr><th>Book</th><th>Format</th><th>Date</th><th></th></tr><% orders.forEach(o => { %><tr><td><%= o.title %></td><td><%= o.format === 'soft' ? 'Soft copy' : 'Hard copy' %></td><td><%= day(o.paid_at) %></td><td><a href="/order/<%= o.link %>"><%= o.status === 'refunded' ? 'Refunded' : 'Open' %></a></td></tr><% }) %></table></div><% } %><%- include('partials/end') %>

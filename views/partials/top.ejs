@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title><%= title %> | <%= config.storeName %></title><link rel="stylesheet" href="/static/style.css"><script src="/static/site.js" defer></script></head><body<% if (locals.plain) { %> class="landing"<% } %>>
+<% if (config.simulated) { %><p class="test-bar">Test mode: no real money moves</p><% } %>
+<% if (site.notice && locals.tab === undefined) { %><p class="test-bar announce"><%= site.notice %></p><% } %>
+<header><a class="brand" href="/"><%= config.storeName %></a><nav><%- include('account') %></nav><a class="cart-link" href="/cart" aria-label="Cart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.3a1 1 0 0 0 1-.8L20.500 7H6"/><circle cx="9.500" cy="20" r="1.300"/><circle cx="17" cy="20" r="1.300"/></svg><b class="count" data-cart-count <%= cartCount ? "" : "hidden" %>><%= cartCount %></b></a><button type="button" class="quiet menu-btn" data-menu aria-expanded="false">Menu<% if (unread) { %> <b class="count"><%= unread %></b><% } %></button></header><%- include('menu', { bare: locals.tab !== undefined }) %><main>
+<% if (msg) { %><p class="notice" role="status"><%= msg %></p><% } %><% if (error) { %><p class="notice bad" role="alert"><%= error %></p><% } %>

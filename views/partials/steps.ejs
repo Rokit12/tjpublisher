@@ -1,0 +1,1 @@
+<ol class="steps"><% ['Cart', 'Account', 'Details', 'Payment'].forEach((s, i) => { %><li <% if (i === at) { %>aria-current="step"<% } %> class="<%= i < at ? 'past' : '' %>"><%= s %></li><% }) %></ol>

@@ -1,0 +1,22 @@
+{
+  "name": "bookstore",
+  "version": "0.1.0",
+  "description": "Bookstore with M-Pesa and card payments, author balances and withdrawals",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "seed": "node scripts/seed.js",
+    "create-admin": "node scripts/create-admin.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "nodemailer": "^11.1.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  }
+}

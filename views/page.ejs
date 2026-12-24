@@ -1,0 +1,1 @@
+<%- include('partials/top') %><article class="doc"><h1><%= page.title %></h1><% if (page.policy && !config.policiesApproved) { %><p class="notice draft">Draft, not yet in force. <%= config.storeName %> needs to fill in the highlighted blanks and have this reviewed.</p><% } %><%- page.body %></article><%- include('partials/end') %>

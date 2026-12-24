@@ -1,0 +1,4 @@
+<% if (user) { %>
+<% if (user.role !== 'buyer') { %><a href="<%= user.role === 'author' ? '/author' : '/admin' %>">Dashboard</a><a href="/notifications">Notifications<% if (unread) { %> <b class="count"><%= unread %></b><% } %></a><% } %>
+<a href="/library">My books</a><form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link">Log out</button></form>
+<% } else { %><a href="/login" class="keep">Log in</a><a class="button" href="/register">Sign up</a><% } %>
