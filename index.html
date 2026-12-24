@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>TJ Publisher Ltd preview</title>
 <meta name="claude:search" content="Clickable preview of the TJ Publisher Ltd bookstore. Browse and filter books, add them to a cart, then log in, sign up or check out as a guest with a pretend payment. Sample author and admin accounts show sales, withdrawals and store management. Yellow, red and black, with patterned covers.">
 <meta name="robots" content="noindex">
-<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><style>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=7efa9b18"><style>
 :root{color-scheme:light}html{background:#fff}button{min-height:44px}td button{min-height:36px}.item{background:none;border:0;padding:0;text-align:left;font-weight:400;white-space:normal;align-items:stretch;justify-content:flex-start}.item:hover{background:none}.item .made{font-weight:400}.brand{background:none;border:0;padding:0}.brand:hover{background:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -113,7 +113,7 @@
 <details><summary>What does delivery cost?</summary><p>Delivery of a printed copy is KES 300. We email you when it is sent and when it is delivered.</p></details>
 <details><summary>When can authors withdraw their money?</summary><p>Your share becomes available 7 days after each sale. You can withdraw to M-Pesa once you have KES 1,000.</p></details>
 <details><summary>Do I have to sell printed copies?</summary><p>No. You choose which formats to sell and set the price of each.</p></details></div></section>
-</template><script src="cover.js"></script><script src="shop.js"></script><script src="landing.js"></script>
+</template><script src="cover.js?v=7efa9b18"></script><script src="shop.js?v=7efa9b18"></script><script src="landing.js?v=7efa9b18"></script>
 <script>{
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -213,4 +213,4 @@ if(k==='perm'){const p=S.perms[+f.i];p[2]=PERMS.filter(x=>f[x]);act('Admin',`Cha
 if(k==='staff'){S.perms.push([f.n,f.e,[]]);act('Admin',`Added ${f.n} to staff`);go('publisher',0,`${f.n} was added. Tick what they can use.`)}
 if(k==='add'){S.books.push({id:S.books.length+1,t:f.t,a:me,c:f.c,d:f.d,s:+f.s,h:+f.h||0,st:'pending'});act(me,`Submitted "${f.t}" for approval`);tell('publisher','New book to review',`"${f.t}" by ${me} is waiting for approval.`);go('author',0,'Book submitted. Log in as Admin to approve it.')}});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);const start=d=>{if(d?.v===8){S=d;if(S.role==='author')me=S.user[0]}draw()};hot?.ready?hot.ready(start):start(hot?.data);
-}</script><script src="site.js"></script></body></html>
+}</script><script src="site.js?v=7efa9b18"></script></body></html>
