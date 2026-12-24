@@ -449,6 +449,12 @@ class Admin(StoreCase):
 
 
 class PagesAndEmail(StoreCase):
+    def test_landing_tabs_stop_at_forty_books(self):
+        for n in range(45):
+            self.book(title=f"Shelf {n}", status="approved")
+        page = self.guest.get("/").content.decode()
+        self.assertEqual(page.split('data-rack="')[-1].split("</section>")[0].count('class="unit"'), 40)
+
     def test_public_pages_load(self):
         for page in ("", "books", "authors", "about", "contact", "sell", "terms", "privacy", "delivery", "returns", "author-terms", "find-order", "login", "register", "forgot", "cart"):
             self.assertEqual(self.guest.get(f"/{page}").status_code, 200, page)

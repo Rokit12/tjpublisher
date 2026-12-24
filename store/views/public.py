@@ -17,6 +17,7 @@ PAGES = {
     "about": "About us", "contact": "Help and contact", "sell": "Sell your book", "terms": "Terms and conditions", "privacy": "Privacy policy",
     "delivery": "Delivery policy", "returns": "Returns and refunds", "author-terms": "Author terms",
 }
+SHELF = 40  # books on each landing page tab: 2 columns of up to 20 rows
 POLICIES = {"terms", "privacy", "delivery", "returns", "author-terms"}
 
 
@@ -42,10 +43,10 @@ def wall_of(books):
 def landing(request):
     on_sale = Book.objects.on_sale().with_sold()
     books = list(on_sale.order_by("-id")[:60])
-    picks = list(on_sale.filter(featured=True).order_by("-id")[:5])
-    top = list(on_sale.filter(sold__gt=0).order_by("-sold", "id")[:5])
+    picks = list(on_sale.filter(featured=True).order_by("-id")[:SHELF])
+    top = list(on_sale.filter(sold__gt=0).order_by("-sold", "id")[:SHELF])
     # Every shelf comes from real data. A shelf with nothing on it is left out.
-    shelves = [(name, items) for name, items in (("Our picks", picks), ("Top sellers", top), ("Just added", books[:5])) if items]
+    shelves = [(name, items) for name, items in (("Our picks", picks), ("Top sellers", top), ("Just added", books[:SHELF])) if items]
     # The spotlight moves to the next author with a profile each week.
     authors = list(User.objects.filter(role=User.AUTHOR, is_active=True, books__status="approved").exclude(bio="").distinct().order_by("id"))
     star = authors[int(timezone.now().timestamp() // 604800) % len(authors)] if authors else None
