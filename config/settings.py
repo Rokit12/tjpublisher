@@ -51,6 +51,10 @@ MIN_WITHDRAWAL = number("MIN_WITHDRAWAL", 1000) * 100  # money is kept in cents
 DELIVERY_FEE = number("DELIVERY_FEE", 300) * 100
 HOLD_DAYS = number("HOLD_DAYS", 7)
 FEE_PAID_BY = env("FEE_PAID_BY", "publisher")
+DAILY_PAYOUT_LIMIT = number("DAILY_PAYOUT_LIMIT", 300_000) * 100
+PAYOUT_CHANGE_HOURS = number("PAYOUT_CHANGE_HOURS", 24)
+TWO_PERSON_PAYOUTS = env("TWO_PERSON_PAYOUTS") == "true"
+REQUIRE_STAFF_TWO_STEP = env("REQUIRE_STAFF_TWO_STEP", "true" if PRODUCTION else "false") == "true"
 POLICIES_APPROVED = env("POLICIES_APPROVED") == "true"
 COMPANY = {"reg": env("COMPANY_REG"), "address": env("COMPANY_ADDRESS"), "phone": env("CONTACT_PHONE"), "email": env("CONTACT_EMAIL")}
 
@@ -67,8 +71,13 @@ if PRODUCTION and not PAYSTACK_SECRET_KEY and "collectstatic" not in sys.argv:
 if PRODUCTION and not BASE_URL.startswith("https://"):
     raise ImproperlyConfigured("BASE_URL must start with https:// in production.")
 
-# ---------- Django ----------
 HOST = BASE_URL.split("://", 1)[-1].split("/")[0].split(":")[0]
+if not PRODUCTION and HOST not in ("localhost", "127.0.0.1") and not HOST.endswith((".localhost", ".test")):
+    raise ImproperlyConfigured("A public address needs DJANGO_ENV=production. Test mode gives books away and has weaker protection.")
+if PRODUCTION and len(SECRET_KEY) < 40:
+    raise ImproperlyConfigured("SECRET_KEY is too short. Make one with: python -c \"import secrets; print(secrets.token_urlsafe(50))\"")
+
+# ---------- Django ----------
 ALLOWED_HOSTS = [HOST] if PRODUCTION else [HOST, "localhost", "127.0.0.1", "testserver"]
 CSRF_TRUSTED_ORIGINS = [BASE_URL]
 CSRF_FAILURE_VIEW = "store.views.accounts.csrf_failure"
@@ -84,6 +93,7 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "store.middleware.SizeLimitMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -127,7 +137,10 @@ WHITENOISE_AUTOREFRESH = not PRODUCTION
 
 SESSION_COOKIE_AGE = 14 * 24 * 3600
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = PRODUCTION
-CSRF_COOKIE_HTTPONLY = True
+SESSION_COOKIE_HTTPONLY = CSRF_COOKIE_HTTPONLY = True
+if PRODUCTION:  # the prefix stops other subdomains from planting their own cookies
+    SESSION_COOKIE_NAME, CSRF_COOKIE_NAME = "__Host-session", "__Host-csrf"
+STAFF_SESSION_AGE = 8 * 3600
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
 if PRODUCTION:

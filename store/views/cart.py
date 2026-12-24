@@ -12,10 +12,11 @@ from store import cart as basket
 from store import money, paystack
 from store.audit import log
 from store.mail import alert_user, email
-from store.models import Book, CartItem, Checkout
-from store.utils import client_ip, go, is_email, kes, limited, phone_of, problem, text, whole
+from store.models import Book, CartItem, Checkout, Withdrawal
+from store.utils import clean_name, client_ip, go, is_email, kes, limited, phone_of, problem, text, whole
 
 logger = logging.getLogger(__name__)
+MAX_ORDER = 1_000_000 * 100
 
 
 @require_http_methods(["GET", "HEAD", "POST"])
@@ -76,11 +77,15 @@ def checkout(request):
 
     if limited(f"buy|{client_ip(request)}", 100):
         return problem(request, 429, "Too many orders from this connection. Wait 15 minutes and try again.")
-    form = {"name": text(request.POST.get("name"), 80), "email": text(request.POST.get("email"), 120).lower(), "phone": text(request.POST.get("phone"), 20), "address": text(request.POST.get("address"), 300)}
+    form = {"name": clean_name(request.POST.get("name")), "email": text(request.POST.get("email"), 120).lower(), "phone": text(request.POST.get("phone"), 20), "address": text(request.POST.get("address"), 300)}
     if whole(request.POST.get("total")) != cart["total"]:
         return show(form, "A price or your cart changed. Check the new total, then continue.", 400)
+    if cart["total"] > MAX_ORDER:
+        return show(form, f"Orders can be up to {kes(MAX_ORDER)}. Please contact us about a larger one.", 400)
     if not form["name"] or not is_email(form["email"]):
-        return show(form, "Enter your name and a valid email address.", 400)
+        return show(form, "Enter your name, without links or symbols, and a valid email address.", 400)
+    if limited(f"order-email|{form['email']}", 10, 3600):
+        return show(form, "Too many unpaid orders for this email. Try again in an hour.", 429)
     if cart["hard"] and (not phone_of(form["phone"]) or not form["address"]):
         return show(form, "For printed copies, enter a Kenyan phone number and a delivery address.", 400)
 
@@ -122,7 +127,7 @@ def pay_return(request):
     c = Checkout.objects.filter(ref=text(request.GET.get("reference"), 60)).first()
     if not c:
         return problem(request, 404, "We could not find that payment.")
-    if c.status == "pending" and settings.PAYSTACK_SECRET_KEY:
+    if c.status == "pending" and settings.PAYSTACK_SECRET_KEY and not limited(f"verify|{c.ref}", 30):
         try:
             money.settle_checkout(c.ref, paystack.verify(c.ref))
         except paystack.PaystackError as error:
@@ -138,14 +143,18 @@ def webhook(request):
         return HttpResponse(status=401)
     try:
         event = json.loads(request.body)
-        name, data = event["event"], event["data"]
-        ref = str(data["reference"])
+        name, ref = str(event["event"]), str(event["data"]["reference"])
     except (ValueError, KeyError, TypeError):
         return HttpResponse(status=200)  # signed by Paystack, but not an event the store uses
-    if name == "charge.success":
-        money.settle_checkout(ref, data)
-    elif match := re.fullmatch(r"transfer\.(success|failed|reversed)", name):
-        money.apply_transfer(ref, match[1])
+    # Never act on the message alone. Ask Paystack directly, so that even someone holding the key cannot invent a payment.
+    try:
+        if name == "charge.success" and Checkout.objects.filter(ref=ref, status="pending").exists():
+            money.settle_checkout(ref, paystack.verify(ref))
+        elif re.fullmatch(r"transfer\.(success|failed|reversed)", name) and Withdrawal.objects.filter(ref=ref).exists():
+            money.apply_transfer(ref, paystack.verify_transfer(ref)["status"])
+    except paystack.PaystackError as error:
+        logger.warning("Could not confirm %s for %s: %s", name, ref, error)
+        return HttpResponse(status=503)  # Paystack sends it again later
     return HttpResponse(status=200)
 
 
@@ -166,6 +175,8 @@ def download(request, token, pk):
     path = o and o.book.file and settings.DATA_DIR / "files" / o.book.file
     if not path or not path.is_file():
         return problem(request, 403, "This download is only available after payment.")
+    if limited(f"download|{c.ref}|{pk}", 20, 24 * 3600):
+        return problem(request, 429, "This book has been downloaded many times today. Try again tomorrow, or contact us.")
     log(c.buyer, "order", f'Downloaded "{o.book.title}" ({c.ref})', f"{c.name} (guest)")
     name = re.sub(r"[^\w _-]", "", o.book.title).strip() or "book"
     return FileResponse(path.open("rb"), as_attachment=True, filename=name + path.suffix, headers={"Cache-Control": "private, no-store"})

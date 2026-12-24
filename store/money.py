@@ -115,6 +115,8 @@ def balance(author):
 @transaction.atomic
 def request_withdrawal(author, amount, phone, actor=None):
     author = User.objects.select_for_update().get(pk=author.pk)  # one request at a time for each author
+    if author.payout_hold_until and author.payout_hold_until > timezone.now():
+        raise UserError(f"The M-Pesa number was changed recently, so withdrawals are paused until {timezone.localtime(author.payout_hold_until):%-d %b, %H:%M}.")
     actor = actor or author
     if amount <= 0 or amount < settings.MIN_WITHDRAWAL:
         raise UserError(f"The minimum withdrawal is {kes(settings.MIN_WITHDRAWAL)}.")
@@ -126,7 +128,6 @@ def request_withdrawal(author, amount, phone, actor=None):
     # Reserved immediately, so the same money cannot be requested twice.
     LedgerEntry.objects.create(author=author, withdrawal=withdrawal, type="withdrawal", amount=-amount, available_at=timezone.now())
     if actor == author:
-        User.objects.filter(pk=author.pk).update(payout_phone=phone)
         log(author, "finance", f"Requested a withdrawal of {kes(amount)} to {phone}")
         alert_staff("withdrawals", f"{author.name} has asked to withdraw {kes(amount)}.", "New withdrawal request")
     else:
@@ -175,10 +176,34 @@ def apply_transfer(ref, status):
         _mark(w.pk, "processing", "Paystack needs a one-time code: finish this transfer in the Paystack dashboard.")
 
 
-def approve(pk, actor):
-    # Claim the request first, so a double click cannot pay twice.
-    if not Withdrawal.objects.filter(pk=pk, status="requested").update(status="processing", note="", decided_by=actor, updated_at=timezone.now()):
+def change_payout_phone(author, phone):
+    """A changed number pauses withdrawals, so a thief in the account cannot cash out before the author notices."""
+    changed = author.payout_phone and author.payout_phone != phone
+    hold = timezone.now() + timedelta(hours=settings.PAYOUT_CHANGE_HOURS) if changed else author.payout_hold_until
+    User.objects.filter(pk=author.pk).update(payout_phone=phone, payout_hold_until=hold)
+    log(author, "account", f"Changed the payout number to {phone}")
+    alert_user(author, f"Your payout number was changed to {phone}." + (f" Withdrawals are paused for {settings.PAYOUT_CHANGE_HOURS} hours." if changed else "")
+               + " If this wasn't you, reset your password and contact us now.", "/author", "Payout number changed")
+
+
+@transaction.atomic
+def _claim(pk, actor):
+    # Lock every open payout, so two approvals at once cannot slip past the daily limit together.
+    open_ones = {w.pk: w for w in Withdrawal.objects.select_for_update().filter(Q(status__in=("requested", "processing")) | Q(status="paid", updated_at__gt=timezone.now() - timedelta(days=1))).order_by("pk")}
+    w = open_ones.get(pk)
+    if not w or w.status != "requested":
         raise UserError("That request has already been handled.")
+    if settings.TWO_PERSON_PAYOUTS and w.requested_by_id == actor.pk:
+        raise UserError("You started this withdrawal, so someone else must authorize it.")
+    sent = sum(x.amount for x in open_ones.values() if x.status != "requested")
+    if sent + w.amount > settings.DAILY_PAYOUT_LIMIT:
+        raise UserError(f"This would pass the limit of {kes(settings.DAILY_PAYOUT_LIMIT)} in 24 hours. {kes(sent)} has been sent already.")
+    w.status, w.note, w.decided_by = "processing", "", actor
+    w.save()
+
+
+def approve(pk, actor):
+    _claim(pk, actor)  # claimed first, so a double click cannot pay twice
     w = Withdrawal.objects.select_related("author").get(pk=pk)
     log(actor, "finance", f"Authorized a withdrawal of {kes(w.amount)} to {w.phone} for {w.author.name}")
     if not settings.PAYSTACK_SECRET_KEY:

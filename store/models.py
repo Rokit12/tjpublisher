@@ -49,6 +49,11 @@ class User(AbstractBaseUser):
     is_admin = models.BooleanField(default=False)
     perms = models.CharField(max_length=200, blank=True)
     payout_phone = models.CharField(max_length=15, blank=True)
+    payout_hold_until = models.DateTimeField(null=True, blank=True)
+    totp_secret = models.CharField(max_length=300, blank=True)  # encrypted, see store/twostep.py
+    totp_step = models.BigIntegerField(default=0)
+    recovery_codes = models.JSONField(default=list, blank=True)
+    last_ip = models.CharField(max_length=60, blank=True)
     bio = models.TextField(max_length=600, blank=True)
     terms_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
@@ -240,6 +245,13 @@ class Activity(models.Model):
     kind = models.CharField(max_length=10, choices=choices("account", "book", "order", "finance", "access"))
     body = models.TextField()
     created_at = models.DateTimeField(default=timezone.now)
+
+
+class Throttle(models.Model):
+    """Counts attempts in the database, so every server process shares the same limit."""
+    key = models.CharField(max_length=64, primary_key=True)
+    count = models.PositiveIntegerField(default=1)
+    resets_at = models.DateTimeField(db_index=True)
 
 
 class Setting(models.Model):

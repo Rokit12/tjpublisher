@@ -1,4 +1,4 @@
 {% if user.is_authenticated %}
 {% if user.role != "buyer" %}<a href="{{ user.home }}">Dashboard</a><a href="/notifications">Notifications{% if unread %} <b class="count">{{ unread }}</b>{% endif %}</a>{% endif %}
-<a href="/library">My books</a><form method="post" action="/logout">{% csrf_token %}<button class="link">Log out</button></form>
+<a href="/library">My books</a><a href="/security">Security</a><form method="post" action="/logout">{% csrf_token %}<button class="link">Log out</button></form>
 {% else %}<a href="/login" class="keep">Log in</a><a class="button" href="/register">Sign up</a>{% endif %}

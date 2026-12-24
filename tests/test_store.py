@@ -5,22 +5,24 @@ import json
 import re
 import shutil
 import tempfile
+import time
 from datetime import timedelta
+from io import StringIO
 from pathlib import Path
 from unittest import mock
 
 from django.core import signing
-from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import CommandError, call_command
 from django.db import DatabaseError, transaction
 from django.http import QueryDict
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
-from store import mail, money, paystack
+from store import mail, money, paystack, twostep
 from store.models import Activity, Book, CartItem, Category, Checkout, LedgerEntry, Notification, Order, OutgoingEmail, User, Withdrawal
 from store.shop import browse
-from store.utils import UserError, next_of
+from store.utils import UserError, clean_name, next_of
 
 KEY = "sk_test_fake_for_tests"
 PASSWORD = "a-good-test-password"
@@ -37,7 +39,6 @@ class StoreCase(TestCase):
         cls.fiction = Category.objects.get(name="Fiction")
 
     def setUp(self):
-        cache.clear()
         folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, folder)
         settings = override_settings(DATA_DIR=folder)
@@ -58,8 +59,14 @@ class StoreCase(TestCase):
     def book(self, author=None, soft=100000, hard=200000, **extra):
         return Book.objects.create(**{"author": author or self.author, "title": "A <b>Book</b>", "description": "Text", "category": self.fiction, "soft_price": soft, "hard_price": hard, "file": "book.pdf", "status": "approved", **extra})
 
-    def hook(self, event, data, key=KEY):
+    def hook(self, event, data, key=KEY, truth=None):
+        """Deliver a webhook. `truth` is what Paystack answers when the store asks it directly."""
         raw = json.dumps({"event": event, "data": data}).encode()
+        truth = truth or {"status": event.split(".")[-1], **data}
+        with mock.patch("store.paystack.verify", return_value=truth), mock.patch("store.paystack.verify_transfer", return_value=truth):
+            return self._post(raw, key)
+
+    def _post(self, raw, key):
         return Client(enforce_csrf_checks=True).post("/webhooks/paystack", raw, content_type="application/json", headers={"x-paystack-signature": hmac.new(key.encode(), raw, hashlib.sha512).hexdigest()})
 
     def buy(self, book, kind="soft", client=None):
@@ -161,6 +168,9 @@ class Withdrawals(StoreCase):
 
     def test_money_is_reserved_and_returned_once(self):
         me = self.as_user(self.author)
+        me.post("/author/withdraw", {"amount": "500"})
+        self.assertEqual(self.available(), 70000)  # no number saved yet
+        me.post("/author/phone", {"phone": "0712345678", "password": PASSWORD})
         for amount in ("-500", "50", "701", "x"):
             me.post("/author/withdraw", {"amount": amount, "phone": "0712345678"})
         self.assertEqual(self.available(), 70000)
@@ -209,7 +219,7 @@ class Withdrawals(StoreCase):
     def test_staff_payouts_go_only_to_the_number_the_author_saved(self):
         self.staff.post("/admin/withdrawals", {"author": self.author.pk, "amount": "200"})
         self.assertFalse(Withdrawal.objects.exists())
-        self.as_user(self.author).post("/author/phone", {"phone": "+254 712 345 678"})
+        self.as_user(self.author).post("/author/phone", {"phone": "+254 712 345 678", "password": PASSWORD})
         self.staff.post("/admin/withdrawals", {"author": self.author.pk, "amount": "200", "phone": "0799999999"})
         w = Withdrawal.objects.get()
         self.assertEqual((w.phone, w.amount, w.requested_by, w.status), ("0712345678", 20000, self.admin, "requested"))
@@ -456,3 +466,158 @@ class PagesAndEmail(StoreCase):
         self.assertEqual((mail.send_queued(), mail.send_queued(), len(outbox.outbox)), (1, 0, 1))
         self.assertIn("Body &lt;b&gt;", outbox.outbox[0].alternatives[0][0])
         self.assertEqual(OutgoingEmail.objects.get().link, "")
+
+
+class Attacks(StoreCase):
+    """Each test plays an attack that once worked, or that would cost real money."""
+
+    def turn_on(self, user):
+        secret = twostep.new_secret()
+        codes = twostep.turn_on(user, secret)
+        user.refresh_from_db()
+        return secret, codes
+
+    def code(self, secret, ahead=0):
+        return twostep.code_at(secret, int(time.time()) // 30 + ahead)
+
+    def test_a_stolen_paystack_key_cannot_fake_a_payment(self):
+        c = self.buy(self.book())
+        claim = {"reference": c.ref, "status": "success", "amount": c.total, "currency": "KES"}
+        self.hook("charge.success", claim, truth={**claim, "status": "abandoned"})
+        c.refresh_from_db()
+        self.assertEqual(c.status, "pending")
+
+    def test_a_stolen_paystack_key_cannot_fake_a_failed_payout(self):
+        self.fund()
+        w = money.request_withdrawal(self.author, 30000, "0712345678")
+        Withdrawal.objects.update(status="paid")
+        self.hook("transfer.failed", {"reference": w.ref}, truth={"status": "success"})
+        self.assertEqual(money.balance(self.author)["available"], 40000)
+
+    def test_paystack_is_asked_to_retry_when_it_cannot_be_reached(self):
+        c = self.buy(self.book())
+        raw = json.dumps({"event": "charge.success", "data": {"reference": c.ref}}).encode()
+        with mock.patch("store.paystack.verify", side_effect=paystack.PaystackError("down")), self.assertLogs("store", "WARNING"):
+            self.assertEqual(self._post(raw, KEY).status_code, 503)
+
+    def test_a_thief_in_an_authors_account_cannot_redirect_the_money(self):
+        self.fund()
+        me = self.as_user(self.author)
+        me.post("/author/phone", {"phone": "0712345678", "password": PASSWORD})
+        me.post("/author/withdraw", {"amount": "200", "phone": "0799999999"})
+        self.assertEqual(Withdrawal.objects.get().phone, "0712345678")
+        me.post("/author/phone", {"phone": "0799999999", "password": "guess"})
+        self.author.refresh_from_db()
+        self.assertEqual(self.author.payout_phone, "0712345678")
+        me.post("/author/phone", {"phone": "0799999999", "password": PASSWORD})  # even with the password
+        me.post("/author/withdraw", {"amount": "200"})
+        self.as_user(self.admin).post("/admin/withdrawals", {"author": self.author.pk, "amount": "200"})
+        self.assertEqual(Withdrawal.objects.count(), 1)
+        self.assertTrue(OutgoingEmail.objects.filter(recipient="a@example.com", subject="Payout number changed").exists())
+
+    def test_two_step_login(self):
+        secret, recovery = self.turn_on(self.admin)
+        self.assertNotIn(secret, User.objects.get(pk=self.admin.pk).totp_secret)
+        c = Client()
+        form = {"email": "p@example.com", "password": PASSWORD}
+        self.assertEqual(c.post("/login", form).headers["Location"], "/login/code")
+        self.assertEqual(c.get("/admin").status_code, 302)  # the password alone is not enough
+        self.assertEqual(c.post("/login/code", {"code": "000000"}).status_code, 400)
+        good = self.code(secret)
+        self.assertEqual(c.post("/login/code", {"code": good}).headers["Location"], "/admin")
+        self.assertEqual(c.get("/admin").status_code, 200)
+        again = Client()
+        again.post("/login", form)
+        self.assertEqual(again.post("/login/code", {"code": good}).status_code, 400)  # a code works once
+        self.assertEqual(again.post("/login/code", {"code": recovery[0]}).status_code, 303)
+        third = Client()
+        third.post("/login", form)
+        self.assertEqual(third.post("/login/code", {"code": recovery[0]}).status_code, 400)
+        for _ in range(8):
+            third.post("/login/code", {"code": "000000"})
+        self.assertContains(third.post("/login/code", {"code": self.code(secret, 1)}), "Too many attempts", status_code=400)
+
+    def test_a_changed_password_cancels_a_half_finished_login(self):
+        secret, _ = self.turn_on(self.admin)
+        c = Client()
+        c.post("/login", {"email": "p@example.com", "password": PASSWORD})
+        self.admin.set_password("something-else-now")
+        self.admin.save()
+        self.assertEqual(c.post("/login/code", {"code": self.code(secret)}).headers["Location"], "/login")
+
+    def test_moving_money_needs_a_fresh_code(self):
+        self.fund()
+        w = money.request_withdrawal(self.author, 30000, "0712345678")
+        secret, _ = self.turn_on(self.admin)
+        c = self.as_user(self.admin)
+        with override_settings(PAYSTACK_SECRET_KEY=""):
+            self.assertTrue(c.post(f"/admin/withdrawals/{w.pk}", {"action": "approve"}).headers["Location"].startswith("/security/confirm"))
+            w.refresh_from_db()
+            self.assertEqual(w.status, "requested")
+            c.post("/security/confirm", {"code": self.code(secret), "next": "/admin/withdrawals"})
+            c.post(f"/admin/withdrawals/{w.pk}", {"action": "approve"})
+        w.refresh_from_db()
+        self.assertEqual(w.status, "paid")
+
+    @override_settings(REQUIRE_STAFF_TWO_STEP=True)
+    def test_staff_must_set_up_two_step_login(self):
+        c = self.as_user(self.admin)
+        self.assertEqual(c.get("/admin/finance").headers["Location"], "/security")
+        page = c.get("/security")
+        secret = c.session["new_totp"]
+        self.assertContains(page, "<svg")
+        self.assertNotContains(page, "style=")  # the security policy would block it
+        self.assertContains(c.post("/security", {"password": "wrong", "code": self.code(secret)}), "not right", status_code=400)
+        self.assertContains(c.post("/security", {"password": PASSWORD, "code": self.code(secret)}), "Save your recovery codes")
+        self.assertEqual(c.get("/admin/finance").status_code, 200)
+        self.assertContains(c.post("/security", {"password": PASSWORD, "code": self.code(secret, 1)}), "must keep", status_code=400)
+
+    @override_settings(PAYSTACK_SECRET_KEY="", DAILY_PAYOUT_LIMIT=50000)
+    def test_payouts_stop_at_the_daily_limit(self):
+        self.fund()
+        first, second = (money.request_withdrawal(self.author, 30000, "0712345678") for _ in range(2))
+        money.approve(first.pk, self.admin)
+        with self.assertRaisesMessage(UserError, "limit of KES 500"):
+            money.approve(second.pk, self.admin)
+
+    @override_settings(PAYSTACK_SECRET_KEY="", TWO_PERSON_PAYOUTS=True)
+    def test_two_people_can_be_required(self):
+        self.fund()
+        w = money.request_withdrawal(self.author, 30000, "0712345678", self.admin)
+        with self.assertRaisesMessage(UserError, "someone else"):
+            money.approve(w.pk, self.admin)
+        money.approve(w.pk, User.objects.create_user("q@example.com", PASSWORD, name="Second", role=User.STAFF, perms="withdrawals"))
+
+    def test_the_store_cannot_be_used_to_send_spam(self):
+        for bad in ("WIN http://evil.example", "www.evil.example", "Visit evil.com now", "<b>x"):
+            self.assertEqual(clean_name(bad), "", bad)
+        for good in ("Wanjikũ wa Ngũgĩ", "O'Brien Jr.", "J. K. Otieno", "Mary-Anne"):
+            self.assertEqual(clean_name(good), good)
+        b = self.book()
+        for _ in range(12):
+            self.guest.post("/cart", {"book": b.pk, "format": "soft"})
+            self.guest.post("/checkout", {"total": 100000, "name": "x", "email": "victim@example.com"})
+        self.assertEqual(OutgoingEmail.objects.filter(recipient="victim@example.com").count(), 10)
+
+    def test_oversized_requests_and_orders_are_refused(self):
+        self.assertEqual(self.guest.post("/login", {"email": "x" * 1_100_000}).status_code, 413)
+        for _ in range(1):
+            self.guest.post("/cart", {"book": self.book(hard=10_000_000).pk, "format": "hard", "qty": 20})
+        r = self.guest.post("/checkout", {"total": 20 * 10_000_000 + 30000, "name": "x", "email": "x@example.com", "phone": "0712345678", "address": "x"})
+        self.assertContains(r, "Orders can be up to", status_code=400)
+
+    def test_errors_cannot_send_people_to_another_site(self):
+        r = self.as_user(self.author).post("/author/withdraw", {"amount": "x"}, headers={"referer": "http://testserver//evil.example/x"})
+        self.assertEqual(r.headers["Location"], "/author")
+
+    def test_pdfs_with_scripts_are_refused(self):
+        r = self.as_user(self.author).post("/author/books", {"title": "x", "category": "Fiction", "description": "x", "soft_price": "100", "file": SimpleUploadedFile("x.pdf", b"%PDF-1.4 /JavaScript (x)")})
+        self.assertContains(r, "contains scripts", status_code=400)
+
+    def test_the_money_check_notices_tampering(self):
+        self.pay(self.buy(self.book()))
+        call_command("check_money", stdout=StringIO())
+        LedgerEntry.objects.update(amount=999999)
+        with self.assertRaises(CommandError):
+            call_command("check_money", stdout=StringIO())
+        self.assertTrue(OutgoingEmail.objects.filter(subject="Money check failed").exists())

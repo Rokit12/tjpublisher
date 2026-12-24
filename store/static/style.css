@@ -95,3 +95,4 @@ button:disabled{opacity:.35;cursor:default}.announce{background:var(--main)}td s
 @media(max-width:420px){.js header nav>.keep{display:none}}
 .toast{border:1px solid #6e687d}
 @media(max-width:800px){.js .menu-open .menu{align-items:stretch}.js .menu .acct{width:100%}.js .scroll table:not(.sum) td:has(.inline){padding-left:0}.js .scroll table:not(.sum) td:has(.inline)::before{float:none;display:block;width:auto;margin:0 0 .2rem}.js .scroll table:not(.sum) td[data-l=""]::before{display:none}}
+.qr svg{display:block;width:210px;height:210px;border-radius:8px;margin:0 auto 1rem;background:#fff}.key{font-family:ui-monospace,monospace;overflow-wrap:anywhere}.codes{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:.5rem;font:600 1.05rem ui-monospace,monospace}.change{margin:1rem 0}.change summary{cursor:pointer;font-weight:600}.change form{margin-top:1rem}.after{margin:-.5rem 0 1.25rem;padding:0 1.25rem}.after .link{min-height:0}

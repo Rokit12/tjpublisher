@@ -12,13 +12,13 @@ from django.shortcuts import render
 from django.utils.timezone import localtime
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from store import money, site
+from store import money, site, twostep
 from store.audit import log
 from store.mail import PASSWORD_ACTION, alert_user, email
 from store.models import PERMISSIONS, Activity, Book, Category, Checkout, LedgerEntry, Order, OutgoingEmail, User, Withdrawal
 from store.utils import UserError, go, is_email, problem, text, whole
 
-from .accounts import password_link, to_login
+from .accounts import needs_code, password_link, to_login, two_step_required
 
 
 def staff(permission=None):
@@ -29,6 +29,8 @@ def staff(permission=None):
                 return to_login(request)
             if request.user.role != User.STAFF:
                 return problem(request, 403, "This page is only for the store team.")
+            if two_step_required(request.user) and not request.user.totp_secret:
+                return go(request, "/security", error="Set up two-step login to use the admin area.")
             if permission and not request.user.can(permission):
                 return problem(request, 403, "Your account does not have permission for this. Ask an admin.")
             response = view(request, *args, **kwargs)
@@ -36,6 +38,14 @@ def staff(permission=None):
             return response
         return wrapped
     return decorate
+
+
+def confirmed(view):
+    """These changes move money or hand out access, so they need a code from the last 10 minutes."""
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        return (request.method == "POST" and needs_code(request)) or view(request, *args, **kwargs)
+    return wrapped
 
 
 def show(request, tab, title, context, template=None):
@@ -204,6 +214,7 @@ def orders(request):
 
 @require_POST
 @staff("orders")
+@confirmed
 def order(request, pk):
     action = request.POST.get("action")
     if action == "refund":
@@ -232,6 +243,7 @@ def emails(request):
 # ---------- Withdrawals ----------
 @require_http_methods(["GET", "HEAD", "POST"])
 @staff("withdrawals")
+@confirmed
 def withdrawals(request):
     if request.method == "POST":
         author, amount = User.objects.filter(pk=whole(request.POST.get("author")) or 0, role=User.AUTHOR).first(), whole(request.POST.get("amount"))
@@ -255,6 +267,7 @@ def withdrawals(request):
 
 @require_POST
 @staff("withdrawals")
+@confirmed
 def withdrawal(request, pk):
     action = request.POST.get("action")
     if action == "approve":
@@ -327,6 +340,7 @@ def people(request):
 
 @require_http_methods(["GET", "HEAD", "POST"])
 @staff("people")
+@confirmed
 def person(request, pk):
     u = User.objects.filter(pk=pk).first()
     if not u:
@@ -357,6 +371,7 @@ def _access(admin, perms):
 
 @require_http_methods(["GET", "HEAD", "POST"])
 @staff("permissions")
+@confirmed
 def permissions(request):
     if request.method != "POST":
         members = list(User.objects.filter(role=User.STAFF).order_by("-is_admin", "name"))
@@ -378,6 +393,7 @@ def permissions(request):
 
 @require_POST
 @staff("permissions")
+@confirmed
 def permission(request, pk):
     u = User.objects.filter(pk=pk, role=User.STAFF).first()
     if not u:
@@ -389,6 +405,19 @@ def permission(request, pk):
     User.objects.filter(pk=pk).update(is_admin=admin, perms=perms)
     log(request.user, "access", f"Changed access for {u.name} from {_access(u.is_admin, u.perms)} to {_access(admin, perms)}")
     return go(request, "/admin/permissions", f"Access updated for {u.name}.")
+
+
+@require_POST
+@staff("permissions")
+@confirmed
+def reset_two_step(request, pk):
+    u = User.objects.filter(pk=pk, role=User.STAFF).exclude(pk=request.user.pk).first()
+    if not u:
+        raise UserError("You cannot reset that account.")
+    twostep.turn_off(u)
+    log(request.user, "access", f"Reset two-step login for {u.name}")
+    alert_user(u, f"{request.user.name} reset two-step login on your account. Set it up again when you log in.", "/security", "Two-step login was reset")
+    return go(request, "/admin/permissions", f"Two-step login reset for {u.name}.")
 
 
 # ---------- Activity ----------

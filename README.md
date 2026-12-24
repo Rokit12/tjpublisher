@@ -33,6 +33,7 @@ New sales are held for 7 days. To try a withdrawal straight away, set `HOLD_DAYS
 |---|---|
 | `store/money.py` | Payments, the split, refunds, balances and withdrawals. Nothing else changes a balance |
 | `store/paystack.py` | Calls to Paystack and webhook signature checks |
+| `store/twostep.py` | Two-step login codes |
 | `store/mail.py` | Emails and dashboard alerts |
 | `store/models.py` | The database |
 | `store/views/` | `public`, `cart`, `accounts`, `author` and `staff` (the admin area) |
@@ -67,6 +68,26 @@ If Paystack asks for a one-time code on a transfer, finish it in the Paystack da
    `createsuperuser` makes the first full admin. Start with an empty database, not the demo data.
 4. Run `python manage.py send_emails` every 5 minutes from cron. Emails go out straight away, and this retries any that failed.
 5. Back up the database and `DATA_DIR` every day.
+
+## Security
+
+What protects the money:
+
+- **Payments** count only after the store asks Paystack directly and the amount and currency match. A webhook alone is never trusted.
+- **Two-step login** with an authenticator app is required for staff on the live server, and offered to everyone. Withdrawals, refunds, suspensions and permission changes need a code from the last 10 minutes.
+- **Payout numbers** can only be changed by the author, with their password. A change emails the author and pauses withdrawals for 24 hours.
+- **Payout limits:** `DAILY_PAYOUT_LIMIT` caps what can leave in 24 hours. Set `TWO_PERSON_PAYOUTS=true` once two people handle money.
+- **Guessing and spam** are limited per person, address and account, across all server processes.
+
+Your part:
+
+1. Keep `SECRET_KEY` and `PAYSTACK_SECRET_KEY` only on the server. Changing `SECRET_KEY` turns off everyone's two-step login, so staff must set it up again.
+2. In Paystack, turn on two-factor login, and add your server's IP address to the IP whitelist if your hosting gives you a fixed one.
+3. Run `python manage.py check_money` every day from cron. It emails the admins if orders, balances and withdrawals ever disagree.
+4. Update monthly: `pip install -U -r requirements.txt`, run the tests, then restart. `pip-audit -r requirements.txt` lists known holes.
+5. Uploaded books are checked for file type and PDF scripts, but not scanned for viruses. Open new ones on a computer with antivirus.
+
+If staff lose their phone, they can use a recovery code, or another admin can reset it under Permissions. If the only admin is locked out: `python manage.py reset_two_step their@email`.
 
 ## Email
 

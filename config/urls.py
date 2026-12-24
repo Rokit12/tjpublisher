@@ -25,6 +25,9 @@ urlpatterns = [
     path("webhooks/paystack", cart.webhook),
 
     path("login", accounts.log_in),
+    path("login/code", accounts.login_code),
+    path("security", accounts.security),
+    path("security/confirm", accounts.confirm),
     path("logout", accounts.log_out),
     path("register", accounts.register),
     path("forgot", accounts.forgot),
@@ -57,5 +60,6 @@ urlpatterns = [
     path("admin/people/<int:pk>", staff.person),
     path("admin/permissions", staff.permissions),
     path("admin/permissions/<int:pk>", staff.permission),
+    path("admin/permissions/<int:pk>/reset-two-step", staff.reset_two_step),
     path("admin/activity", staff.activity),
 ]

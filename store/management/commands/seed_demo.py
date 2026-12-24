@@ -59,6 +59,7 @@ class Command(BaseCommand):
         User.objects.create_user("buyer@example.com", PASSWORD, name="Demo Buyer")
         authors = {key: User.objects.create_user(f"author{n or ''}@example.com", PASSWORD, name=f"{key.title()} Demo", role=User.AUTHOR, bio=bio)
                    for n, (key, bio) in zip((0, 2, 3), BIOS.items(), strict=True)}
+        User.objects.filter(pk=authors["achieng"].pk).update(payout_phone="0712345678")
         folder = settings.DATA_DIR / "files"
         folder.mkdir(parents=True, exist_ok=True)
         books = []
