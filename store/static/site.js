@@ -11,27 +11,8 @@
     if (menu) menu.setAttribute('aria-expanded', document.body.classList.toggle('menu-open'));
     if (eye) { const i = eye.parentElement.querySelector('input'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; eye.textContent = show ? 'Hide' : 'Show'; eye.setAttribute('aria-label', `${show ? 'Hide' : 'Show'} password`); }
   });
-  // Add to cart without leaving the page, so people can keep shopping.
-  const toast = (text, ok) => {
-    let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
-    t.innerHTML = '<p></p><div><a class="button" href="/cart">View cart</a><button type="button" class="quiet" data-close>Continue shopping</button></div>';
-    t.querySelector('p').textContent = text; t.querySelector('a').hidden = !ok; t.hidden = false; clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, 7000);
-  };
-  window.storeToast = toast;
-  window.storeCart = (n) => document.querySelectorAll('[data-cart-count]').forEach((c) => { c.textContent = n; c.hidden = !n; });
   document.addEventListener('click', (e) => {
-    if (e.target.closest('[data-close]')) e.target.closest('.toast').hidden = true;
     document.querySelectorAll('.add details[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; });
-  });
-  document.addEventListener('submit', async (e) => {
-    const f = e.target; if (!f.matches('[data-cart]') || e.defaultPrevented || (e.submitter && e.submitter.name === 'buy')) return;
-    e.preventDefault(); if (f.dataset.sending) return; f.dataset.sending = '1';
-    try {
-      const r = await fetch('/cart', { method: 'POST', headers: { Accept: 'application/json' }, body: new URLSearchParams(new FormData(f, e.submitter)) });
-      const d = (r.headers.get('content-type') || '').includes('json') ? await r.json() : { text: 'This page has been open for a while. Reload it and try again.' };
-      if (r.ok) window.storeCart(d.count); toast(d.text, r.ok);
-    } catch { toast('That did not go through. Check your connection and try again.', false); }
-    delete f.dataset.sending; const m = f.querySelector('details'); if (m) m.open = false;
   });
   // Shop filters: on a wide screen they apply at once. On a phone the reader picks several, then taps "Show books".
   document.addEventListener('change', (e) => { if (e.target.form && e.target.form.id === 'filters' && (e.target.name === 'sort' || matchMedia('(min-width:801px)').matches)) e.target.form.requestSubmit(); });

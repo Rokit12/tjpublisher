@@ -1,10 +1,12 @@
 import json
 import logging
 import re
+from urllib.parse import urlsplit
 
 from django.conf import settings
-from django.http import FileResponse, HttpResponse, JsonResponse
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -19,25 +21,30 @@ logger = logging.getLogger(__name__)
 MAX_ORDER = 1_000_000 * 100
 
 
+def shopping_page(request):
+    """Where "Continue shopping" goes: the book list, with its filters, or the author page the reader added from."""
+    came_from = request.headers.get("Referer", "")
+    if not url_has_allowed_host_and_scheme(came_from, {request.get_host()}):
+        return "/books"
+    url = urlsplit(came_from)
+    if len(url.query) > 500 or not re.fullmatch(r"/books|/authors/\d+", url.path):
+        return "/books"
+    return url.path + (f"?{url.query}" if url.query else "")
+
+
 @require_http_methods(["GET", "HEAD", "POST"])
 def cart(request):
     if request.method != "POST":
-        return render(request, "cart.html", {"title": "Your cart", "cart": basket.contents(request)})
-    wants_json = "application/json" in request.headers.get("Accept", "")
-
-    def answer(message, code=200):
-        if wants_json:
-            return JsonResponse({"text": message, "count": basket.count(request)}, status=code)
-        return problem(request, code, message) if code == 404 else go(request, "/cart", message)
+        return render(request, "cart.html", {"title": "Your cart", "cart": basket.contents(request), "shop_url": request.session.get("shop_url", "/books")})
 
     kind = "hard" if request.POST.get("format") == "hard" else "soft"
     book = Book.objects.on_sale().filter(pk=whole(request.POST.get("book")) or 0).first()
     if not book or not book.price_of(kind):
-        return answer("That book is not available in this format.", 404)
+        return problem(request, 404, "That book is not available in this format.")
     owner = basket.owner(request, create=True)
     item = CartItem.objects.filter(owner=owner, book=book, format=kind).first()
     if not item and CartItem.objects.filter(owner=owner).count() >= 50:
-        return answer("Your cart is full. Check out first.", 400)
+        return go(request, "/cart", error="Your cart is full. Check out first.")
     qty = min(20, max(1, whole(request.POST.get("qty")) or 1))
     if not item:
         CartItem.objects.get_or_create(owner=owner, book=book, format=kind, defaults={"qty": 1 if kind == "soft" else qty})
@@ -45,7 +52,8 @@ def cart(request):
         CartItem.objects.filter(pk=item.pk).update(qty=min(20, item.qty + qty))
     if request.POST.get("buy"):
         return go(request, "/checkout")
-    return answer(f'"{book.title}" is already in your cart' if item and kind == "soft" else f'"{book.title}" added to your cart')
+    request.session["shop_url"] = shopping_page(request)
+    return go(request, "/cart", f'"{book.title}" is already in your cart' if item and kind == "soft" else f'"{book.title}" added to your cart')
 
 
 @require_POST

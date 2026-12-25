@@ -260,8 +260,12 @@ class CartAndCheckout(StoreCase):
 
     def test_quantities_and_other_peoples_carts(self):
         b = self.book(hard=77700)
-        r = self.guest.post("/cart", {"book": b.pk, "format": "hard", "qty": "999"}, headers={"accept": "application/json"})
-        self.assertEqual(r.json()["count"], 20)
+        r = self.guest.post("/cart", {"book": b.pk, "format": "hard", "qty": "999"}, headers={"referer": "http://testserver/books?category=Fiction"}, follow=True)
+        self.assertEqual(r.redirect_chain, [("/cart", 303)])
+        for wanted in ("added to your cart", 'value="20"', 'href="/books?category=Fiction">Continue shopping'):
+            self.assertContains(r, wanted)
+        r = self.guest.post("/cart", {"book": b.pk, "format": "hard"}, headers={"referer": "https://evil.example/books"}, follow=True)
+        self.assertContains(r, 'href="/books">Continue shopping')
         self.guest.post("/cart/update", {"book": b.pk, "format": "hard", "qty": "3"})
         self.assertContains(self.guest.get("/cart"), "KES 2,631")
         self.assertContains(Client().get("/cart"), "cart is empty")
