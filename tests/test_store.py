@@ -453,6 +453,11 @@ class Admin(StoreCase):
 
 
 class PagesAndEmail(StoreCase):
+    def test_visitors_are_told_when_payments_are_only_a_test(self):
+        for key, shown in (("", True), ("sk_test_x", True), ("sk_live_x", False)):
+            with override_settings(PAYSTACK_SECRET_KEY=key):
+                self.assertEqual(b"no real money moves" in self.guest.get("/books").content, shown, key)
+
     def test_landing_tabs_stop_at_forty_books(self):
         for n in range(45):
             self.book(title=f"Shelf {n}", status="approved")

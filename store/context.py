@@ -7,7 +7,7 @@ def store(request):
     user = getattr(request, "user", None)
     signed_in = bool(user and user.is_authenticated)
     return {
-        "store_name": settings.STORE_NAME, "company": settings.COMPANY, "simulated": not settings.PAYSTACK_SECRET_KEY,
+        "store_name": settings.STORE_NAME, "company": settings.COMPANY, "simulated": not settings.PAYSTACK_SECRET_KEY, "test_mode": not settings.PAYSTACK_SECRET_KEY.startswith("sk_live_"),
         "policies_approved": settings.POLICIES_APPROVED, "email_connected": bool(settings.EMAIL_HOST),
         "publisher_percent": settings.PUBLISHER_PERCENT, "author_percent": 100 - settings.PUBLISHER_PERCENT,
         "delivery_fee": settings.DELIVERY_FEE, "min_withdrawal": settings.MIN_WITHDRAWAL, "hold_days": settings.HOLD_DAYS,
